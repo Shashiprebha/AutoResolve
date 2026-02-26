@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AutoResolve — Autonomous Issue Remediation Swarm. Multi-agent system for automated bug triage, debugging, patching, and PR delivery.">
+  <title>AutoResolve — Autonomous Issue Remediation Swarm</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ═══ TOP NAVIGATION ═══ -->
+    <nav class="top-nav" id="topNav">
+      <div class="nav-brand">
+        <div class="nav-brand-icon">🤖</div>
+        <div class="nav-brand-text">
+          <h1>AutoResolve</h1>
+          <span>Autonomous Issue Remediation Swarm</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="nav-status" id="connectionStatus">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="submitDemoIssue()" id="demoBtn">
+          ⚡ Demo Issue
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openModal()" id="submitBtn">
+          ＋ Submit Issue
+        </button>
+      </div>
+    </nav>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <main class="main-content">
+
+      <!-- ═══ METRICS ROW ═══ -->
+      <div class="metrics-grid" id="metricsGrid">
+        <div class="metric-card type-pipelines">
+          <div class="metric-header">
+            <div class="metric-icon">🔄</div>
+            <span class="metric-trend up" id="metricTrendPipelines">—</span>
+          </div>
+          <div class="metric-value" id="metricPipelines">0</div>
+          <div class="metric-label">Total Pipelines</div>
+        </div>
+
+        <div class="metric-card type-success">
+          <div class="metric-header">
+            <div class="metric-icon">✅</div>
+            <span class="metric-trend up" id="metricTrendSuccess">—</span>
+          </div>
+          <div class="metric-value" id="metricSuccess">0</div>
+          <div class="metric-label">Successful Fixes</div>
+        </div>
+
+        <div class="metric-card type-mttr">
+          <div class="metric-header">
+            <div class="metric-icon">⏱️</div>
+            <span class="metric-trend up" id="metricTrendMTTR">—</span>
+          </div>
+          <div class="metric-value" id="metricMTTR">—</div>
+          <div class="metric-label">Mean Time To Resolve</div>
+        </div>
+
+        <div class="metric-card type-merge">
+          <div class="metric-header">
+            <div class="metric-icon">🔀</div>
+            <span class="metric-trend up" id="metricTrendMerge">—</span>
+          </div>
+          <div class="metric-value" id="metricMergeRate">0%</div>
+          <div class="metric-label">Auto-Merge Rate</div>
+        </div>
+
+        <div class="metric-card type-cache">
+          <div class="metric-header">
+            <div class="metric-icon">💾</div>
+          </div>
+          <div class="metric-value" id="metricCacheRate">0%</div>
+          <div class="metric-label">Cache Hit Rate</div>
+        </div>
+
+        <div class="metric-card type-dlp">
+          <div class="metric-header">
+            <div class="metric-icon">🛡️</div>
+          </div>
+          <div class="metric-value" id="metricDLPRedactions">0</div>
+          <div class="metric-label">PII Redactions</div>
+        </div>
+      </div>
+
+      <!-- ═══ AGENT SWARM STATUS ═══ -->
+      <div class="section-header">
+        <div class="section-title">
+          <span class="icon">🧬</span> Agent Swarm
+        </div>
+        <span class="section-badge" id="agentSwarmBadge">5 Agents</span>
+      </div>
+
+      <div class="agents-row" id="agentsRow">
+        <div class="agent-card" id="agent-triage" data-agent="triage">
+          <div class="agent-avatar triage">🔍</div>
+          <div class="agent-name">Triage Agent</div>
+          <div class="agent-status-badge idle" id="agentStatus-triage">● Idle</div>
+          <div class="circuit-indicator closed" id="circuit-triage">◉ Circuit Closed</div>
+          <div class="agent-stats">
+            <div><span class="agent-stat-value" id="agentCompleted-triage">0</span> done</div>
+            <div><span class="agent-stat-value" id="agentFailed-triage">0</span> fail</div>
+          </div>
+        </div>
+
+        <div class="agent-card" id="agent-environment" data-agent="environment">
+          <div class="agent-avatar environment">🐳</div>
+          <div class="agent-name">Environment Agent</div>
+          <div class="agent-status-badge idle" id="agentStatus-environment">● Idle</div>
+          <div class="circuit-indicator closed" id="circuit-environment">◉ Circuit Closed</div>
+          <div class="agent-stats">
+            <div><span class="agent-stat-value" id="agentCompleted-environment">0</span> done</div>
+            <div><span class="agent-stat-value" id="agentFailed-environment">0</span> fail</div>
+          </div>
+        </div>
+
+        <div class="agent-card" id="agent-debugging" data-agent="debugging">
+          <div class="agent-avatar debugging">🐛</div>
+          <div class="agent-name">Debugging Agent</div>
+          <div class="agent-status-badge idle" id="agentStatus-debugging">● Idle</div>
+          <div class="circuit-indicator closed" id="circuit-debugging">◉ Circuit Closed</div>
+          <div class="agent-stats">
+            <div><span class="agent-stat-value" id="agentCompleted-debugging">0</span> done</div>
+            <div><span class="agent-stat-value" id="agentFailed-debugging">0</span> fail</div>
+          </div>
+        </div>
+
+        <div class="agent-card" id="agent-patch" data-agent="patch">
+          <div class="agent-avatar patch">🔧</div>
+          <div class="agent-name">Patch Agent</div>
+          <div class="agent-status-badge idle" id="agentStatus-patch">● Idle</div>
+          <div class="circuit-indicator closed" id="circuit-patch">◉ Circuit Closed</div>
+          <div class="agent-stats">
+            <div><span class="agent-stat-value" id="agentCompleted-patch">0</span> done</div>
+            <div><span class="agent-stat-value" id="agentFailed-patch">0</span> fail</div>
+          </div>
+        </div>
+
+        <div class="agent-card" id="agent-delivery" data-agent="delivery">
+          <div class="agent-avatar delivery">🚀</div>
+          <div class="agent-name">Delivery Agent</div>
+          <div class="agent-status-badge idle" id="agentStatus-delivery">● Idle</div>
+          <div class="circuit-indicator closed" id="circuit-delivery">◉ Circuit Closed</div>
+          <div class="agent-stats">
+            <div><span class="agent-stat-value" id="agentCompleted-delivery">0</span> done</div>
+            <div><span class="agent-stat-value" id="agentFailed-delivery">0</span> fail</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PIPELINES + EVENT FEED ═══ -->
+      <div class="content-grid">
+        <!-- Pipeline list -->
+        <div class="pipeline-section">
+          <div class="section-header">
+            <div class="section-title">
+              <span class="icon">⚡</span> Active Pipelines
+            </div>
+            <span class="section-badge" id="pipelineCount">0 running</span>
+          </div>
+
+          <div id="pipelineList">
+            <div class="empty-state">
+              <div class="empty-state-icon">📋</div>
+              <div class="empty-state-text">No active pipelines. Submit an issue or click "Demo Issue" to get started.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Event feed -->
+        <div class="event-feed">
+          <div class="event-feed-header">
+            <div class="event-feed-title">
+              <span>📡</span> Live Event Feed
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="clearEvents()" id="clearEventsBtn">Clear</button>
+          </div>
+          <div class="event-list" id="eventList">
+            <div class="event-item">
+              <div class="event-dot pipeline"></div>
+              <div class="event-content">
+                <div class="event-message">System initialized. Waiting for issues...</div>
+                <div class="event-time">just now</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══ SUBMIT ISSUE MODAL ═══ -->
+  <div class="modal-overlay" id="issueModal">
+    <div class="modal">
+      <div class="modal-title">🐛 Submit Bug Report</div>
+      <form id="issueForm" onsubmit="submitIssue(event)">
+        <div class="form-group">
+          <label class="form-label" for="issueTitle">Issue Title</label>
+          <input class="form-input" type="text" id="issueTitle" placeholder="Brief summary of the bug..." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="issueBody">Description & Reproduction Steps</label>
+          <textarea class="form-textarea" id="issueBody" placeholder="## Steps to Reproduce&#10;1. Go to...&#10;2. Click on...&#10;3. Observe...&#10;&#10;## Expected Behavior&#10;...&#10;&#10;## Actual Behavior&#10;..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="issueSource">Source</label>
+          <select class="form-select" id="issueSource">
+            <option value="github">GitHub Issues</option>
+            <option value="jira">Jira</option>
+            <option value="manual">Manual Submission</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repoLang">Repository Language</label>
+          <select class="form-select" id="repoLang">
+            <option value="javascript">JavaScript / Node.js</option>
+            <option value="typescript">TypeScript</option>
+            <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="go">Go</option>
+            <option value="rust">Rust</option>
+            <option value="ruby">Ruby</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitIssueBtn">🚀 Launch Pipeline</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ TOAST CONTAINER ═══ -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
